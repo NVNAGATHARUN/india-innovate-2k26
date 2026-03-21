@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>???? Delhi AI Traffic City</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0c10;--dash:#11141d;--bord:rgba(255,255,255,.05);--acc:#f97316;--grn:#10b981;--red:#ef4444;--yel:#f59e0b;--dim:#64748b;--txt:#f8fafc;--DH:220px;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'Syne',sans-serif;color:var(--txt)}
+#c{position:fixed;top:0;left:0;right:0;height:calc(100% - var(--DH));display:block;width:100%;cursor:grab;}
+#c:active{cursor:grabbing}
+#ov{position:fixed;top:0;left:0;right:0;height:calc(100% - var(--DH));pointer-events:none;z-index:10;}
+#topbar{position:absolute;top:0;left:0;right:0;height:52px;background:linear-gradient(rgba(10,12,16,.9),transparent);display:flex;align-items:center;padding:0 20px;gap:10px;pointer-events:all;}
+.badge{font-size:10px;font-weight:800;letter-spacing:1.5px;padding:4px 12px;border-radius:6px;border:1px solid;font-family:'IBM Plex Mono',monospace;white-space:nowrap}
+.b-in{background:rgba(249,115,22,.1);border-color:rgba(249,115,22,.3);color:#fb923c}
+.b-live{background:rgba(16,185,129,.1);border-color:#10b981;color:#34d399;animation:blink .6s infinite alternate}
+@keyframes blink{to{opacity:.4}}
+#dash{position:fixed;bottom:0;left:0;right:0;height:var(--DH);background:var(--dash);border-top:1px solid var(--bord);display:flex;flex-direction:column;z-index:20;box-shadow:0 -10px 40px rgba(0,0,0,.5);}
+#btns{height:50px;display:flex;align-items:center;justify-content:center;gap:10px;border-bottom:1px solid var(--bord);background:rgba(0,0,0,.3);}
+.btn{padding:8px 18px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:800;color:#fff;transition:.15s;font-family:'Syne',sans-serif;}
+.btn:active{transform:scale(.95)}
+.bg-in {background:linear-gradient(135deg,#c2410c,#f97316)}
+.bg-stop {background:linear-gradient(135deg,#7f1d1d,#ef4444)}
+.bc{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#94a3b8}
+.bc.on{background:rgba(249,115,22,.15);border-color:var(--acc);color:var(--acc)}
+#stats{flex:1;display:flex;overflow-x:auto;padding:15px;gap:15px;}
+.card{min-width:200px;background:rgba(255,255,255,.02);border:1px solid var(--bord);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;}
+.ctitle{font-size:9px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:1px;display:flex;align-items:center;gap:6px;}
+.cdot{width:6px;height:6px;border-radius:50%;}
+.area-row{display:flex;align-items:center;justify-content:between;font-size:11px;}
+.area-name{font-weight:700;flex:1;}
+.area-stat{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);}
+.bar-bg{height:4px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;margin-top:2px;}
+.bar-fill{height:100%;transition:width .5s;}
+#toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(249,115,22,.9);color:#fff;padding:8px 20px;border-radius:30px;font-size:12px;font-weight:800;display:none;z-index:100;box-shadow:0 5px 20px rgba(249,115,22,.4);}
+#label-ov{position:absolute;inset:0;pointer-events:none;}
+.map-label{position:absolute;color:rgba(255,255,255,.4);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:2px;font-family:'IBM Plex Mono',monospace;white-space:nowrap;transform:translate(-50%,-50%);}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ov">
+  <div id="topbar">
+    <span class="badge b-in">???? DELHI AI CITY MAPPING</span>
+    <span class="badge b-live">LIVE SIMULATION</span>
+  </div>
+  <div id="toast"></div>
+</div>
+<div id="dash">
+  <div id="btns">
+    <button class="btn bc on" id="view-iso" onclick="setView('iso')">?? Isometric</button>
+    <button class="btn bc" id="view-top" onclick="setView('top')">?? Map View</button>
+    <button class="btn bc" id="view-drone" onclick="setView('drone')">?? Drone Tour</button>
+    <button class="btn bg-in" onclick="startSim()">? Start Delhi Traffic</button>
+    <button class="btn bg-stop" onclick="stopSim()">¦ Reset City</button>
+  </div>
+  <div id="stats">
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:#f97316"></span>Key Landmarks</div>
+      <div id="landmark-stats">
+        <div class="area-row"><span class="area-name">India Gate</span><span class="area-stat" id="stat-ig">0 veh</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="bar-ig" style="width:0;background:#f97316"></div></div>
+        <div class="area-row" style="margin-top:8px;"><span class="area-name">Connaught Place</span><span class="area-stat" id="stat-cp">0 veh</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="bar-cp" style="width:0;background:#f97316"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:#10b981"></span>Traffic Nodes</div>
+      <div class="area-row"><span>Active Junctions</span><span class="area-stat">8</span></div>
+      <div class="area-row"><span>AI Optimized Flow</span><span class="area-stat">94%</span></div>
+      <div class="area-row"><span>Avg Wait Time</span><span class="area-stat">12s</span></div>
+    </div>
+    <div class="card" style="flex:1;">
+      <div class="ctitle"><span class="cdot" style="background:#6366f1"></span>City Log</div>
+      <div id="log" style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--dim);overflow-y:auto;height:80px;"></div>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const DIRS=['N','S','E','W'];
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0c10);
+const camera=new THREE.PerspectiveCamera(50,window.innerWidth/(window.innerHeight-220),1,1000);
+const renderer = new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight-220);renderer.shadowMap.enabled=true;
+scene.add(new THREE.AmbientLight(0x4040ff,.3));
+const sun=new THREE.DirectionalLight(0xffffff,1.2);sun.position.set(50,100,50);sun.castShadow=true;
+sun.shadow.camera.left=-200;sun.shadow.camera.right=200;sun.shadow.camera.top=200;sun.shadow.camera.bottom=-200;
+scene.add(sun);
+const planM=new THREE.MeshStandardMaterial({color:0x151820});const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),planM);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const junctions=[];const vehicles=[];const landmarks=[];
+function mkRoad(x,z,w,l,rot=0){
+  const g=new THREE.BoxGeometry(w,.1,l);const m=new THREE.MeshStandardMaterial({color:0x202430});const r=new THREE.Mesh(g,m);
+  r.position.set(x,.05,z);r.rotation.y=rot;r.receiveShadow=true;scene.add(r);
+  const markG=new THREE.PlaneGeometry(.2,l);const markM=new THREE.MeshStandardMaterial({color:0x444850});const mark=new THREE.Mesh(markG,markM);
+  mark.rotation.x=-Math.PI/2;mark.position.set(x,.07,z);mark.rotation.z=rot;scene.add(mark);
+}
+function mkLandmark(x,z,name,type){
+  const g=new THREE.Group();g.position.set(x,0,z);
+  if(type==='ig'){
+    const base=new THREE.Mesh(new THREE.BoxGeometry(12,2,8),new THREE.MeshStandardMaterial({color:0x8b4513}));base.position.y=1;g.add(base);
+    const arch=new THREE.Mesh(new THREE.BoxGeometry(10,25,6),new THREE.MeshStandardMaterial({color:0xa0522d}));arch.position.y=13.5;g.add(arch);
+    const h=new THREE.Mesh(new THREE.BoxGeometry(6,12,7),new THREE.MeshStandardMaterial({color:0x000,transparent:true,opacity:.8}));h.position.set(0,8,0);g.add(h);
+  } else if(type==='cp'){
+    const inner=new THREE.Mesh(new THREE.TorusGeometry(20,2,8,50),new THREE.MeshStandardMaterial({color:0xffffff}));inner.rotation.x=Math.PI/2;inner.position.y=2;g.add(inner);
+    const outer=new THREE.Mesh(new THREE.TorusGeometry(32,3,8,50),new THREE.MeshStandardMaterial({color:0xf0f0f0}));outer.rotation.x=Math.PI/2;outer.position.y=3;g.add(outer);
+  } else {
+    const h=6+Math.random()*20;const b=new THREE.Mesh(new THREE.BoxGeometry(8,h,8),new THREE.MeshStandardMaterial({color:0x2a2e3a}));b.position.y=h/2;g.add(b);
+  }
+  scene.add(g);landmarks.push({g,name,type,count:0});
+}
+function mkJunction(x,z,id){
+  const j={id,x,z,signals:{N:'G',S:'G',E:'R',W:'R'},timer:0,dur:10,vCount:0};
+  const g=new THREE.Mesh(new THREE.BoxGeometry(16,.2,16),new THREE.MeshStandardMaterial({color:0x2a2e3a}));g.position.set(x,.1,z);scene.add(g);
+  junctions.push(j);return j;
+}
+mkLandmark(0,0,'India Gate','ig');mkLandmark(0,-120,'Connaught Place','cp');
+mkLandmark(-140,80,'IIT Delhi','b');mkLandmark(140,-80,'Red Fort','b');
+mkLandmark(-120,-160,'Chandni Chowk','b');mkLandmark(120,120,'Dhaula Kuan','b');
+mkRoad(0,0,10,600,0);mkRoad(0,0,10,600,Math.PI/2);mkRoad(0,-120,10,400,Math.PI/2);
+mkRoad(-120,0,8,400,0);mkRoad(120,0,8,400,0);
+mkJunction(0,0,'IG_Circle');mkJunction(0,-120,'CP_Main');mkJunction(120,0,'East_Hub');mkJunction(-120,0,'West_Hub');
+mkJunction(120,120,'Dhaula_K');mkJunction(-120,120,'South_West');mkJunction(120,-120,'East_North');mkJunction(-120,-120,'Old_Delhi');
+function mkV(){
+  const g=new THREE.Group();const col=0xffffff*Math.random();const bm=new THREE.MeshStandardMaterial({color:col});
+  const b=new THREE.Mesh(new THREE.BoxGeometry(2,1,4),bm);b.position.y=.5;b.castShadow=true;g.add(b);
+  const v={g,pos:new THREE.Vector3(),dir:'N',speed:0.4+Math.random()*0.3,jct:null,phase:'drive',progress:0};
+  scene.add(g);vehicles.push(v);return v;
+}
+function updateV(v,dt){
+  if(v.phase==='drive'){
+    const move=new THREE.Vector3();if(v.dir==='N')move.z-=v.speed;else if(v.dir==='S')move.z+=v.speed;else if(v.dir==='E')move.x+=v.speed;else move.x-=v.speed;
+    v.g.position.add(move);v.g.rotation.y=v.dir==='N'?0:v.dir==='S'?Math.PI:v.dir==='E'?Math.PI/2:-Math.PI/2;
+    junctions.forEach(j=>{const d=v.g.position.distanceTo(new THREE.Vector3(j.x,0,j.z));if(d<15&&v.jct!==j){const s=j.signals[v.dir];if(s==='R'){v.g.position.sub(move);v.speed=0;}else{v.speed=0.6;v.jct=j;}}});
+    if(v.g.position.length()>500)v.g.position.set(0,0,0);
+  }
+}
+let running=false;
+function startSim(){running=true;document.getElementById('toast').style.display='block';document.getElementById('toast').textContent='? Delhi AI Traffic Live';setTimeout(()=>document.getElementById('toast').style.display='none',3000);}
+function stopSim(){running=false;vehicles.forEach(v=>scene.remove(v.g));vehicles.length=0;}
+let camMode='iso';function setView(m){camMode=m;document.querySelectorAll('.bc').forEach(b=>b.classList.remove('on'));document.getElementById('view-'+m).classList.add('on');}
+function loop(){
+  requestAnimationFrame(loop);if(running){
+    if(Math.random()<.05&&vehicles.length<60){const v=mkV();v.g.position.set((Math.random()-.5)*400,0,Math.random()*400);v.dir=DIRS[Math.floor(Math.random()*4)];}
+    vehicles.forEach(v=>updateV(v,1));
+    junctions.forEach(j=>{j.timer+=0.1;if(j.timer>j.dur){j.timer=0;if(j.signals.N==='G'){j.signals.N='R';j.signals.S='R';j.signals.E='G';j.signals.W='G';}else{j.signals.N='G';j.signals.S='G';j.signals.E='R';j.signals.W='R';}}});
+    landmarks.forEach(l=>{l.count=0;vehicles.forEach(v=>{if(v.g.position.distanceTo(l.g.position)<60)l.count++;});});
+    document.getElementById('stat-ig').textContent=landmarks[0].count+' veh';document.getElementById('bar-ig').style.width=Math.min(100,landmarks[0].count*4)+'%';
+    document.getElementById('stat-cp').textContent=landmarks[1].count+' veh';document.getElementById('bar-cp').style.width=Math.min(100,landmarks[1].count*4)+'%';
+  }
+  if(camMode==='iso'){camera.position.set(200,200,200);camera.lookAt(0,0,0);}else if(camMode==='top'){camera.position.set(0,400,0);camera.lookAt(0,0,0);}else{const t=Date.now()*.0005;camera.position.set(Math.cos(t)*150,120,Math.sin(t)*150);camera.lookAt(0,0,0);}
+  renderer.render(scene,camera);
+}
+loop();
+</script>
+</body>
+</html>

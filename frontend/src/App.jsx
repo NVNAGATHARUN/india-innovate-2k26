@@ -3,6 +3,7 @@ import Dashboard from './components/Dashboard'
 import AdvancedSimulation from './components/AdvancedSimulation'
 import ThreeJunction from './components/ThreeJunction'
 import AITrafficGrid from './components/AITrafficGrid'
+import DelhiTrafficGrid from './components/DelhiTrafficGrid'
 import AIVision from './components/AIVision'
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
           {navBtn('dashboard',   'Live Dashboard (Backend)', 'bg-neon-blue')}
           {navBtn('advanced-sim','Standalone Simulator',     'bg-neon-purple')}
           {navBtn('ai-grid',     '🏙 AI Traffic Grid',      'bg-green-400')}
+          {navBtn('delhi-city',  '🇮🇳 Delhi AI City',        'bg-orange-500')}
           {navBtn('ai-vision',   'Real-Time AI Vision',      'bg-cyan-500')}
         </div>
       </div>
@@ -55,6 +57,7 @@ function App() {
         {view === 'advanced-sim' && simMode === '2d' && <AdvancedSimulation />}
         {view === 'advanced-sim' && simMode === '3d' && <ThreeJunction />}
         {view === 'ai-grid'      && <AITrafficGrid />}
+        {view === 'delhi-city'   && <DelhiTrafficGrid />}
         {view === 'ai-vision'    && <AIVision />}
       </div>
     </div>

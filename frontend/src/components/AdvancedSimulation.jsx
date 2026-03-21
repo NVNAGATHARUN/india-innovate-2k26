@@ -301,7 +301,7 @@ export default function AdvancedSimulation() {
 
   const handleRestart = () => { setFrameIndex(0); setIsPlaying(true); };
 
-  if (timeline.length === 0) return <div className="h-screen w-screen flex items-center justify-center bg-dark-950 text-cyan-400 font-black animate-pulse uppercase tracking-[0.3em]">Calibrating Neural Network...</div>;
+  if (timeline.length === 0) return <div className="h-full w-full flex items-center justify-center bg-dark-950 text-cyan-400 font-black animate-pulse uppercase tracking-[0.3em]">Calibrating Neural Network...</div>;
 
   const { vehicles, signals, emergencyTriggered, ambulanceETAs } = timeline[frameIndex];
   const timeSec = Math.floor(frameIndex / 30);
@@ -311,7 +311,7 @@ export default function AdvancedSimulation() {
     <div className="w-full h-full flex flex-col p-4 bg-dark-950 font-sans text-slate-200 overflow-hidden select-none">
       
       {/* Header Panel */}
-      <div className="flex-shrink-0 flex items-center justify-between bg-dark-900 border border-white/5 p-4 rounded-3xl shadow-2xl mb-4 z-10 w-full animate-in slide-in-from-top-4 duration-500">
+      <div className="flex-shrink-0 flex items-center justify-between bg-dark-900 border border-white/5 p-4 rounded-3xl shadow-2xl mb-4 z-10 w-full">
         <div>
           <h2 className="text-2xl font-black bg-gradient-to-r from-cyan-400 to-blue-600 bg-clip-text text-transparent mb-1 tracking-tighter uppercase">Q-Traffic Nexus v5</h2>
           <button onClick={() => setSoundEnabled(!soundEnabled)} 
@@ -372,7 +372,7 @@ export default function AdvancedSimulation() {
                 <TrafficLight x={jx - STOP_LINE_DIST - 15} y={HIGHWAY_Y + ROAD_WIDTH + 15} signal={signals[i].W} horizontal />
                 
                 {emergencyTriggered && ambulanceETAs[i] && ambulanceETAs[i] !== "PASSED" && (
-                    <div className="absolute font-mono text-center shadow-[0_0_20px_rgba(34,211,238,0.4)] bg-zinc-900/90 backdrop-blur-xl border border-cyan-500/40 px-3 py-1 rounded-2xl z-50 animate-in fade-in zoom-in-50" 
+                    <div className="absolute font-mono text-center shadow-[0_0_20px_rgba(34,211,238,0.4)] bg-zinc-900/90 backdrop-blur-xl border border-cyan-500/40 px-3 py-1 rounded-2xl z-50" 
                          style={{ left: jx - 40, top: HIGHWAY_Y - 200, width: 80 }}>
                         <div className="text-[10px] text-zinc-500 font-black uppercase tracking-widest">ETA</div>
                         <div className="text-xl text-cyan-400 font-bold tabular-nums">{ambulanceETAs[i]}<span className="text-xs text-zinc-700 ml-0.5">s</span></div>
@@ -441,7 +441,6 @@ function TrafficLight({ x, y, signal, horizontal = false }) {
   return (
     <div className={`absolute flex ${horizontal ? 'flex-row' : 'flex-col'} gap-[4px] p-2 bg-[#050505] rounded-2xl border border-zinc-900 shadow-2xl`}
          style={{ left: x, top: y, transform: horizontal ? 'rotate(90deg)' : 'none', zIndex: 50 }}>
-      {/* 4 bulbs: Red, Yellow, Green, Emergency */}
       <div className={`w-3.5 h-3.5 rounded-full ${isRed ? 'bg-red-500 shadow-[0_0_15px_#ef4444]' : 'bg-red-950/20'}`} />
       <div className="w-3.5 h-3.5 rounded-full bg-orange-950/10" />
       <div className={`w-3.5 h-3.5 rounded-full ${isGreen ? 'bg-green-500 shadow-[0_0_15px_#22c55e]' : 'bg-green-950/20'}`} />

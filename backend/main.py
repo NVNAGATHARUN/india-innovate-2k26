@@ -14,7 +14,7 @@ from modules.detection import _simulate_detection as detect_from_simulation, pro
 from modules.traffic_logic import calculate_all_lanes, calculate_signal, normal_vs_optimized_stats
 from modules.quantum_optimizer import optimize_signals, optimize_emergency_route
 from modules.emergency import handle_emergency, get_lane_states
-from modules.route_predictor import get_full_route_data, get_all_junctions
+from modules.route_predictor import get_quantum_optimized_route, get_all_junctions
 import os
 import shutil
 
@@ -119,11 +119,12 @@ def get_emergency():
     sim = _get_sim_snapshot()
     emergency_detected = sim["emergency_detected"]
 
-    # Get route data
-    route_data = get_full_route_data("A", "D", avg_speed_mps=10.0)
-    route = route_data.get("path", ["A", "B", "C", "D"])
+    # Use new routing logic
+    route_data = get_quantum_optimized_route(77.200, 28.618, 77.218, 28.608, sim["density"])
+    route = route_data.get("path", ["A1", "B1", "C1", "H"])
     eta_seconds = route_data.get("eta_seconds", [0, 20, 40, 60])
-    junction_names = route_data.get("junction_names", route)
+    junction_names = [n for n in route] # In new grid, IDs are descriptive
+
 
     emergency_state = handle_emergency(
         emergency_detected=emergency_detected,
@@ -150,19 +151,31 @@ def get_emergency():
 
 
 @app.get("/route")
-def get_route(source: str = "A", destination: str = "D", speed: float = 10.0):
-    """Shortest path + ETA for ambulance route."""
-    route_data = get_full_route_data(source, destination, avg_speed_mps=speed)
+def get_route(
+    start_lng: Optional[float] = None, 
+    start_lat: Optional[float] = None, 
+    end_lng: Optional[float] = None, 
+    end_lat: Optional[float] = None,
+    source: str = "A1", 
+    destination: str = "H"
+):
+    """Shortest path + ETA for ambulance route using Quantum-inspired weighting."""
+    sim = _get_sim_snapshot()
+    
+    if start_lng is not None and start_lat is not None and end_lng is not None and end_lat is not None:
+        route_data = get_quantum_optimized_route(start_lng, start_lat, end_lng, end_lat, sim["density"])
+    else:
+        # Fallback to node-based if coords not provided
+        from modules.route_predictor import JUNCTIONS
+        src_attrs = JUNCTIONS.get(source, JUNCTIONS["A1"])
+        dst_attrs = JUNCTIONS.get(destination, JUNCTIONS["H"])
+        route_data = get_quantum_optimized_route(src_attrs["lng"], src_attrs["lat"], dst_attrs["lng"], dst_attrs["lat"], sim["density"])
+
     if "error" in route_data:
         raise HTTPException(status_code=404, detail=route_data["error"])
 
-    sim = _get_sim_snapshot()
-    lane_counts_per_junction = {node: sim["lane_counts"] for node in route_data["path"]}
-    quantum_route = optimize_emergency_route(route_data["path"], lane_counts_per_junction)
-
     return {
         **route_data,
-        "quantum_optimization": quantum_route,
         "all_junctions": get_all_junctions(),
     }
 
@@ -273,6 +286,13 @@ def camera_stats():
         "stats": stats_comparison
     }
 
+@app.post("/demo")
+async def trigger_demo():
+    """Scripted Demo: Transitions from Heavy -> Emergency."""
+    set_scenario("heavy")
+    # Simulate a delay or return the starting state
+    return {"status": "Demo Started: Heavy grid initialized."}
+
 @app.get("/combined")
 def get_combined():
     """All data in one call — used by frontend for efficiency."""
@@ -283,10 +303,11 @@ def get_combined():
 
     quantum_signals = optimize_signals(lane_counts, _waiting_times)
     stats = normal_vs_optimized_stats(lane_counts)
-    route_data = get_full_route_data("A", "D")
-    route = route_data.get("path", ["A", "B", "C", "D"])
-    eta_seconds = route_data.get("eta_seconds", [0, 20, 40, 60])
-    junction_names = route_data.get("junction_names", route)
+    # Quantum routing for combined call
+    route_data = get_quantum_optimized_route(77.200, 28.618, 77.218, 28.608, sim["density"])
+    route = route_data.get("path", ["A1", "B1", "C1", "H"])
+    eta_seconds = route_data.get("eta_seconds", [0, 20, 40, 100])
+    junction_names = [n for n in route]
 
     emergency_state = handle_emergency(
         emergency_detected=emergency_detected,
@@ -306,6 +327,7 @@ def get_combined():
             "density_history": sim["density_history"],
             "emergency_detected": emergency_detected,
             "ambulance_lane": sim["ambulance_lane"],
+            "edge_traffic": sim.get("edge_traffic", {}), # Ensure edge traffic is passed
         },
         "signals": quantum_signals,
         "emergency": {
@@ -315,3 +337,4 @@ def get_combined():
         "route": route_data,
         "stats": stats,
     }
+

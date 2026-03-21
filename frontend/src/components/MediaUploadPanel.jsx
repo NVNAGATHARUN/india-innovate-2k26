@@ -4,7 +4,7 @@ import useTrafficStore from '../store/trafficStore'
 import axios from 'axios'
 import { switchScenario } from '../api/trafficApi'
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8001'
 
 export default function MediaUploadPanel() {
   const [activeTab, setActiveTab] = useState('simulation') // 'simulation', 'image', 'videos', 'camera'

@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { uploadImage } from '../api/trafficApi'
 import axios from 'axios'
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8001'
 
 export default function AIVision() {
   const [file, setFile] = useState(null)
